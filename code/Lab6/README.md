@@ -1,10 +1,12 @@
-# Задание 6. CNN для классификации спектрограмм речи
+# Лабораторная работа № 6. Регрессия по спектрограммам речи со статистическим пулингом
 
 **Го ЦЗЯКУНЬ** · группа **8ВМ53**
 
-В этой версии опубликованы исходный код и отчёт. Для проверки по сохранённым результатам сначала выполните эксперимент. Описание выходных файлов ниже относится к полному запуску.
+[Отчёт в PDF](../../reports/8ВМ53_Го_ЦЗЯКУНЬ_ЛР_6.pdf) · [Все работы](../../README.md)
 
-Регрессия активации и валентности на OMG-Emotion Challenge. Основа — [AEmotionNet ТПУ](https://github.com/IlyaKalinovskiy/NeuralNetworks/tree/ef37d375af422dd9c4caf354e5562ceb25562ccf/pytorch/AEmotionNet). Лицензия MIT сохранена. В архив входят код, журналы, девять моделей и прогнозы. WAV-файлы и кэш в архив не включены.
+Исходные данные и результаты запусков в репозиторий не включены. Команды ниже создают выходные файлы локально.
+
+Регрессия активации и валентности на OMG-Emotion Challenge. Основа — [AEmotionNet ТПУ](https://github.com/IlyaKalinovskiy/NeuralNetworks/tree/ef37d375af422dd9c4caf354e5562ceb25562ccf/pytorch/AEmotionNet). Лицензия MIT сохранена.
 
 ## Структура
 
@@ -15,43 +17,86 @@
 - В main.py используются пакеты с близкой длительностью и масками вместо очередей изображений. Длины пакетов кратны 32 после дополнения по времени. Валидация не меняет веса. При повторной оценке статистика нормировки берётся из norm.npz.
 - Функция потерь объединяет MSE и 0,08 × (1 − средний CCC). Три варианта пулинга обучены для трёх одинаковых начальных чисел. Сравниваются веса 30-й эпохи, без отбора по валидации.
 
-## Проверка из корня Lab6
+## Подготовка
 
-Проверено на Python 3.10.20 с PyTorch 2.12.0+cu126. Для проверки сохранённых результатов достаточно NumPy, нейросеть требует PyTorch. Исходные файлы данных для быстрых тестов не нужны.
+Откройте PowerShell в `code/Lab6`. Используйте Python 3.10 x64. Замените путь в `$data` на свой.
 
-    python -m pip install -r requirements.txt
-    python verify.py
-    python test_lab.py
+```powershell
+python -m venv .venv
+$py = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $py -m pip install -r requirements.txt
+$data = 'D:\NeuralNetworksData\NeuralNetworksData\data.part1'
+```
 
-## Обучение и проверка весов
+После установки можно проверить код без исходных данных и весов.
 
-Задайте в config.yml путь к каталогу, содержащему OMGEmotionChallenge, либо добавьте --data с таким путём. Запускайте команды из pytorch/AEmotionNet. Используйте новые выходные каталоги. При замене исходных WAV выберите новый --cache.
+```powershell
+& $py .\test_lab.py
+```
 
-    cd pytorch/AEmotionNet
-    python main.py --config=config.yml --host=server
-    python main.py --config=config.yml --host=server --eval ../../results --out ../../replay
-    cd ../..
-    python verify.py --replay replay
-    python test_lab.py --cache pytorch/AEmotionNet/cache
+## Обучение
 
-Первая команда main.py строит кэш и повторяет девять запусков в repeat. Если нужны только основная модель и одно начальное число, добавьте --one --out single . Команда с --eval выполняется и без предварительного обучения, она воспроизводит прогнозы из архива. Численные различия возможны при смене оборудования. Для сверки исходных WAV и кэша используйте python verify.py --data ПУТЬ_К_ДАННЫМ --cache pytorch/AEmotionNet/cache . Контрольные суммы кэша зависят от версий библиотек.
+В `$data\OMGEmotionChallenge` нужны две папки. В `omg_TrainVideos` должны находиться `wave/` и `train_data_with_landmarks.txt`, в `omg_ValidVideos` — `wave/` и `valid_data_with_landmarks.txt`. Начните с пустых выходных каталогов или с новой копии проекта. При смене данных используйте новый кэш.
+
+Программа обучает три варианта пулинга с тремя начальными значениями генератора. Девять файлов весов создаются в `results/`. Режим `--one` подходит для пробного запуска в отдельном каталоге, но его недостаточно для полной проверки.
+
+```powershell
+Push-Location .\pytorch\AEmotionNet
+& $py .\main.py --config=config.yml --host=server --data $data --out ../../results
+Pop-Location
+```
+
+## Проверка после обучения
+
+Сохраните в одну папку две таблицы OMG — [обучение](https://raw.githubusercontent.com/knowledgetechnologyuhh/OMGEmotionChallenge/master/omg_TrainVideos.csv) как `omgTrain.csv` и [валидацию](https://raw.githubusercontent.com/knowledgetechnologyuhh/OMGEmotionChallenge/master/omg_ValidationVideos.csv) как `omgValid.csv`. Замените путь в `$labels` на путь к этой папке. Выполните команды после возврата из каталога сети.
+
+```powershell
+$labels = 'D:\OMG-labels'
+& $py .\check_labels.py $labels --save results/source_check.csv
+& $py .\verify.py --save
+& $py .\verify.py
+```
+
+Скрипт `check_labels.py` сверяет разметку и записывает идентификаторы источников в `results/source_check.csv`. Эти сведения используются для анализа групп после обучения. Команда `verify.py --save` создаёт `results/summary.csv` и `results/subgroups.csv`. Для повторной проверки готовых таблиц достаточно последней команды.
+
+## Повторная оценка без обучения
+
+Параметр `--eval` загружает веса предыдущего локального запуска. Потребуются исходные данные и сохранённые результаты. Для новых прогнозов используйте пустой каталог `replay/`.
+
+```powershell
+Push-Location .\pytorch\AEmotionNet
+& $py .\main.py --config=config.yml --host=server --data $data --eval ../../results --out ../../replay
+Pop-Location
+& $py .\verify.py --replay replay
+```
+
+Для сверки с исходными WAV и проверки дополнения последовательностей нулями используйте кэш полного запуска. Вторая команда записывает `results/padding.csv`.
+
+```powershell
+& $py .\verify.py --data $data --cache pytorch/AEmotionNet/cache
+& $py .\test_lab.py --cache pytorch/AEmotionNet/cache --save
+```
 
 ## Прогноз без разметки
 
-Из pytorch/AEmotionNet выполните python predict.py example.wav . Поддерживается моно PCM16. Для каталога используйте python predict.py PATH_TO_WAV_DIR --out estimates.csv . По умолчанию используется mean_var_1234.pt. Прогноз одной модели отличается от среднего показателя трёх запусков в отчёте.
+После обучения укажите путь к монофоническому WAV в формате PCM16. По умолчанию используется одна модель `mean_var_1234.pt`. В отчёте метрики усредняются по трём запускам.
 
-## Результаты
+```powershell
+Push-Location .\pytorch\AEmotionNet
+& $py .\predict.py 'D:\Audio\example.wav' --weights ../../results
+Pop-Location
+```
 
-В results лежат train.csv и valid.csv с длинами и хэшами, norm.npz, девять state_dict, history.csv, predictions.csv, metrics.csv, summary.csv, subgroups.csv, padding.csv, training.log и run.json. В summary.csv каждое значение усреднено по запускам после расчёта отдельных метрик. SD относится к среднему из двух CCC в каждом запуске. constant — прогноз средних координат обучения. short и long разделены границей 5 с, unseen и shared — по исходной ссылке ролика. Отдельные ссылки не гарантируют разных говорящих.
+## Файлы после запуска
 
-Для проверки полей сохраните [обучение OMG](https://raw.githubusercontent.com/knowledgetechnologyuhh/OMGEmotionChallenge/master/omg_TrainVideos.csv) как omgTrain.csv и [валидацию OMG](https://raw.githubusercontent.com/knowledgetechnologyuhh/OMGEmotionChallenge/master/omg_ValidationVideos.csv) как omgValid.csv в одну папку. Из корня Lab6 выполните python check_labels.py ПУТЬ_К_ПАПКЕ . Хэши ссылок применяются только при анализе результатов.
-
-
+При обучении в `results/` создаются таблицы `train.csv` и `valid.csv` с длинами и хэшами, `norm.npz`, девять файлов весов, `history.csv`, `predictions.csv`, `metrics.csv` и `run.json`. В summary.csv каждое значение усреднено по запускам после расчёта отдельных метрик. SD относится к среднему из двух CCC в каждом запуске. constant — прогноз средних координат обучения. short и long разделены границей 5 с, unseen и shared — по исходной ссылке ролика. Отдельные ссылки не гарантируют разных говорящих.
 
 ## Парный бутстрэп для среднего CCC
 
-В корневом каталоге проекта выполните команду
+Для оценки интервалов после полного запуска выполните команду из каталога работы.
 
-    python bootstrap.py
+```powershell
+& $py .\bootstrap.py
+```
 
 Скрипт читает файл results/predictions.csv и записывает paired_CCC.csv. Генератор с начальным значением 2026 формирует 2 000 выборок по 226 клипов с возвращением. Для каждой модели и каждого из трёх запусков вычисляются два CCC. Разности сравниваются после усреднения по координатам и запускам. Интервал образован процентилями 2,5 и 97,5. Обученные веса фиксированы. Возможная зависимость реплик одного видео не учитывается.

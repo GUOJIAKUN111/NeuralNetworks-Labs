@@ -2,21 +2,36 @@
 
 **Го ЦЗЯКУНЬ** · группа **8ВМ53**
 
-В этой версии опубликованы исходный код и отчёт. Для проверки по сохранённым результатам сначала выполните эксперимент. Описание выходных файлов ниже относится к полному запуску.
+[Отчёт в PDF](../../reports/8ВМ53_Го_ЦЗЯКУНЬ_ЛР_1.pdf) · [Все работы](../../README.md)
+
+Исходные данные и результаты запусков в репозиторий не включены. Команды ниже создают выходные файлы локально.
 
 Основа проекта — https://github.com/IlyaKalinovskiy/NeuralNetworks/tree/ef37d375af422dd9c4caf354e5562ceb25562ccf
 Исходная лицензия MIT сохранена. Включены только файлы, необходимые для работы № 1.
 
-## Запуск в Windows PowerShell
+## Подготовка
 
-Использован Python 3.10.20 x64. Для нового окружения Python 3.10:
+Откройте PowerShell в `code/Lab1`. Используйте Python 3.10 x64. Замените путь в `$data` на свой.
 
-    python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe data_visualization\dataviz.py --data "D:\NeuralNetworksData\NeuralNetworksData\data.part1\Ryerson" --out repeat
-    .\.venv\Scripts\python.exe verify.py
+```powershell
+python -m venv .venv
+$py = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $py -m pip install -r requirements.txt
+$data = 'D:\NeuralNetworksData\NeuralNetworksData\data.part1'
+```
 
-Укажите свой каталог Ryerson с файлом train_data_with_landmarks.txt и папкой Video. Разметка и исходный AVDBParser используют обратные косые черты Windows. Изображения не декодируются. Основной запуск выполнен на CPU, два потока PyTorch, float64. При наличии подходящей сборки можно указать --device cuda. Точное расположение точек и время зависят от платформы и сборки. Данные в архив не включены.
+В `$data\Ryerson` должны находиться `train_data_with_landmarks.txt` и папка `Video`. Парсер использует пути Windows. Изображения не декодируются.
+
+## Расчёт и проверка
+
+Скрипт проверки читает только `code/Lab1/results`. Если там уже есть нужные файлы, сохраните их копию перед новым расчётом.
+
+```powershell
+& $py .\data_visualization\dataviz.py --data "$data\Ryerson" --out results
+& $py .\verify.py
+```
+
+Для повторной проверки готовых таблиц достаточно второй команды. В отчёте приведён запуск на CPU с двумя потоками PyTorch и типом float64. Для расчёта на GPU можно добавить `--device cuda` при наличии подходящей сборки. Время и координаты проекций могут немного отличаться.
 
 ## Что изменено
 
@@ -26,9 +41,7 @@
 - pytorch/common — необходимые модули курса без изменения.
 - verify.py — проверка градиента по аналитической формуле и сравнение метрик и PCA со scikit-learn. Запуск без ключа -O. Ожидается исходная выборка из 320 клипов, по 160 каждого класса.
 
-## Результаты
-
-По умолчанию программа перезаписывает файлы в results. Ключ --out repeat сохраняет новый запуск отдельно. verify.py всегда проверяет каталог results рядом со скриптом. Для проверки новой копии можно поместить её в results в отдельной распакованной копии проекта.
+## Файлы после запуска в `results/`
 
 - features.csv — один клип в строке. После метаданных идут 68 координат F0 и 16 признаков F1 до стандартизации.
 - metrics.csv — результаты для исходного пространства, PCA и каждой инициализации t-SNE.
