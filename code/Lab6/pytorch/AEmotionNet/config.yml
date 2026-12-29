@@ -1,0 +1,23 @@
+dataset:
+  server: 'D:/NeuralNetworksData/NeuralNetworksData/data.part1'
+  local: 'D:/NeuralNetworksData/NeuralNetworksData/data.part1'
+parser: {max_num_clips: 0, max_num_samples: 1}
+preproc:
+  audio:
+    type: mel
+    max_wave_value: 32768
+    sampling_rate: 22050
+    sfft: {filter_length: 1024, hop_length: 256, win_length: 1024}
+    mel: {n_mel_channels: 80, mel_fmin: 0, mel_fmax: null}
+net: {type: STPNet, pooling: mean_var, depth: 4, softmax_size: 2}
+train_batcher: {batch: 32}
+train:
+  seeds: [1234, 2025, 3407]
+  epochs: 30
+  lr: 0.0015
+  weight_decay: 0.001
+  modes: [mean_var, mean, mean_std]
+losses:
+  MSE: {w: 1.0}
+  CCC: {w: 0.08}
+

@@ -1,0 +1,21 @@
+dataset:
+  server: 'D:/NeuralNetworksData/NeuralNetworksData/data.part1'
+  local: 'D:/NeuralNetworksData/NeuralNetworksData/data.part1'
+preproc:
+  data_frame: {depth: 8, height: 64, width: 64}
+  image_size: 72
+sampler:
+  samples_is_randomize: false
+  step_size_for_samples: 4
+  sweep: [1, 2, 4, 8]
+  valid_windows: 5
+train_batcher: {batch: 64}
+train:
+  seeds: [1234, 2025, 3407]
+  epochs: 12
+  lr: 0.0015
+  weight_decay: 0.001
+losses:
+  MSE: {w: 1.0}
+  CCC: {w: 0.08}
+

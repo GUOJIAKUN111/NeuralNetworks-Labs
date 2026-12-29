@@ -1,0 +1,19 @@
+dataset:
+  server: 'D:/NeuralNetworksData/NeuralNetworksData/data.part1'
+  local: 'D:/NeuralNetworksData/NeuralNetworksData/data.part1'
+seed: 1234
+preproc:
+  image_size: 72
+  crop_size: 64
+  is_color: false
+  use_mirroring: true
+  use_random_crop: true
+train:
+  batch: 768
+  epochs: 6
+  lr: 0.002
+  weight_decay: 0.001
+experiments:
+  MSE: {MSE: {w: 1.0}}
+  CCC: {CCC: {w: 1.0}}
+
